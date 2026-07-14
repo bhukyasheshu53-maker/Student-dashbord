@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard</title>
+  <style>
+/* ===== General Styles ===== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* ===== Dashboard Styles (inlined subset) ===== */
+.dashboard-container {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f7fa;
+}
+
+.sidebar {
+  width: 280px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 30px 20px;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  position: fixed;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-header {
+  text-align: center;
+  margin-bottom: 40px;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+  padding-bottom: 20px;
+}
+
+.sidebar-header h2 {
+  font-size: 24px;
+  margin-bottom: 5px;
+}
+
+.sidebar-nav { display:flex; flex-direction:column; gap:15px; margin-bottom:40px; }
+.nav-item { display:flex; align-items:center; gap:12px; padding:12px 15px; border-radius:6px; color:white; text-decoration:none; cursor:pointer; transition: background-color .3s; font-size:15px; }
+.nav-item.active { background: rgba(255,255,255,0.2); font-weight:600; }
+.icon { font-size:18px; }
+.btn-logout { width:100%; padding:12px; background: rgba(255,255,255,0.2); color:white; border:1px solid rgba(255,255,255,0.3); border-radius:6px; font-size:14px; font-weight:600; cursor:pointer; margin-top:30px; }
+
+.main-content { flex:1; margin-left:280px; padding:30px; }
+.dashboard-header { background:white; padding:25px 30px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.05); margin-bottom:30px; display:flex; justify-content:space-between; align-items:center; }
+.card { background:white; border-radius:12px; padding:30px; box-shadow:0 2px 8px rgba(0,0,0,0.05); margin-bottom:20px; }
+.card h2 { color:#333; font-size:22px; margin-bottom:25px; border-bottom:2px solid #f0f0f0; padding-bottom:15px; }
+.courses-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:20px; margin-top:20px; }
+.course-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; }
+.no-data { text-align:center; color:#999; padding:40px 20px; font-size:16px; }
+.hidden { display: none !important; }
+
+@media (max-width: 768px) {
+  .dashboard-container { flex-direction: column; }
+  .sidebar { position: static; width: 100%; height: auto; padding: 20px; margin-bottom: 20px; }
+  .main-content { margin-left: 0; padding: 20px; }
+}
+
+</style>
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>SMS</h2>
+        <p>Student Management</p>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" onclick="switchTab(event, 'profile')">
+          <span class="icon">👤</span> Profile
+        </a>
+        <a href="#" class="nav-item" onclick="switchTab(event, 'courses')">
+          <span class="icon">📚</span> Courses
+        </a>
+        <a href="#" class="nav-item" onclick="switchTab(event, 'attendance')">
+          <span class="icon">📋</span> Attendance
+        </a>
+      </nav>
+      <button id="logout-btn" class="btn-logout">Logout</button>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Header -->
+      <header class="dashboard-header">
+        <h1>Welcome, <span id="user-name">Student</span>!</h1>
+        <div class="header-info">
+          <span id="current-date"></span>
+        </div>
+      </header>
+
+      <!-- Profile Tab -->
+      <section id="profile-tab" class="tab-content active">
+        <div class="card">
+          <h2>Student Profile</h2>
+          <div class="profile-info">
+            <div class="info-row">
+              <label>Full Name:</label>
+              <span id="profile-name">-</span>
+            </div>
+            <div class="info-row">
+              <label>Email:</label>
+              <span id="profile-email">-</span>
+            </div>
+            <div class="info-row">
+              <label>Enrollment Number:</label>
+              <span id="profile-enrollment">-</span>
+            </div>
+            <div class="info-row">
+              <label>Department:</label>
+              <span id="profile-department">-</span>
+            </div>
+            <div class="info-row">
+              <label>Phone Number:</label>
+              <span id="profile-phone">-</span>
+            </div>
+            <div class="info-row">
+              <label>Member Since:</label>
+              <span id="profile-joined">-</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Courses Tab -->
+      <section id="courses-tab" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h2>My Courses</h2>
+            <button class="btn-primary" onclick="showAddCourseForm()">+ Add Course</button>
+          </div>
+
+          <!-- Add Course Form -->
+          <div id="add-course-form" class="form-container hidden">
+            <form id="courseForm">
+              <div class="form-group">
+                <label for="course-name">Course Name</label>
+                <input type="text" id="course-name" placeholder="Enter course name" required>
+              </div>
+              <div class="form-group">
+                <label for="course-code">Course Code</label>
+                <input type="text" id="course-code" placeholder="Enter course code" required>
+              </div>
+              <div class="form-group">
+                <label for="course-credits">Credits</label>
+                <input type="number" id="course-credits" placeholder="Enter credits" min="0">
+              </div>
+              <div class="form-group">
+                <label for="course-semester">Semester</label>
+                <select id="course-semester">
+                  <option value="">Select Semester</option>
+                  <option value="1">Semester 1</option>
+                  <option value="2">Semester 2</option>
+                  <option value="3">Semester 3</option>
+                  <option value="4">Semester 4</option>
+                  <option value="5">Semester 5</option>
+                  <option value="6">Semester 6</option>
+                  <option value="7">Semester 7</option>
+                  <option value="8">Semester 8</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="course-grade">Grade</label>
+                <input type="text" id="course-grade" placeholder="Enter grade (e.g., A, B+, etc.)">
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn-primary">Add Course</button>
+                <button type="button" class="btn-secondary" onclick="hideAddCourseForm()">Cancel</button>
+              </div>
+            </form>
+            <div id="course-message" class="message"></div>
+          </div>
+
+          <!-- Courses List -->
+          <div id="courses-list" class="courses-grid">
+            <p class="no-data">No courses added yet. Add your first course!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Attendance Tab -->
+      <section id="attendance-tab" class="tab-content">
+        <div class="card">
+          <h2>Attendance Records</h2>
+          <div id="attendance-list" class="attendance-table">
+            <p class="no-data">No attendance records found.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+// API BASE URL
+const API_URL = window.location.protocol === 'file:' ? 'http://localhost:3000/api' : `${window.location.origin}/api`;
+
+// Get current user from localStorage
+const currentUser = JSON.parse(localStorage.getItem('user'));
+
+// Redirect to login if not authenticated
+if (!currentUser) {
+  window.location.href = 'index.html';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadUserProfile();
+  loadCourses();
+  loadAttendance();
+  setCurrentDate();
+});
+
+function setCurrentDate() {
+  const dateElement = document.getElementById('current-date');
+  const now = new Date();
+  const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  dateElement.textContent = now.toLocaleDateString('en-US', options);
+}
+
+function loadUserProfile() {
+  document.getElementById('user-name').textContent = currentUser.name;
+
+  fetch(`${API_URL}/user/${currentUser.id}`)
+    .then((response) => response.json())
+    .then((user) => {
+      document.getElementById('profile-name').textContent = user.name;
+      document.getElementById('profile-email').textContent = user.email;
+      document.getElementById('profile-enrollment').textContent = user.enrollmentNumber || 'Not provided';
+      document.getElementById('profile-department').textContent = user.department || 'Not provided';
+      document.getElementById('profile-phone').textContent = user.phone || 'Not provided';
+      const joinDate = new Date(user.createdAt);
+      document.getElementById('profile-joined').textContent = joinDate.toLocaleDateString();
+    })
+    .catch((error) => console.error('Error loading profile:', error));
+}
+
+function loadCourses() {
+  fetch(`${API_URL}/user/${currentUser.id}/courses`)
+    .then((response) => response.json())
+    .then((courses) => {
+      const coursesList = document.getElementById('courses-list');
+
+      if (courses.length === 0) {
+        coursesList.innerHTML = '<p class="no-data">No courses added yet. Add your first course!</p>';
+        return;
+      }
+
+      coursesList.innerHTML = courses
+        .map(
+          (course) => `
+        <div class="course-card">
+          <div class="course-header">
+            <span class="course-code">${course.courseCode}</span>
+            <button class="course-delete" onclick="deleteCourse(${course.id})" title="Delete course">×</button>
+          </div>
+          <div class="course-name">${course.courseName}</div>
+          <div class="course-details">
+            <div><strong>Credits:</strong> ${course.credits || 'N/A'}</div>
+            <div><strong>Semester:</strong> ${course.semester || 'N/A'}</div>
+            <div><strong>Grade:</strong> ${course.grade || 'Not graded'}</div>
+          </div>
+        </div>
+      `
+        )
+        .join('');
+    })
+    .catch((error) => console.error('Error loading courses:', error));
+}
+
+function showAddCourseForm() {
+  const formContainer = document.getElementById('add-course-form');
+  formContainer.classList.add('show');
+  formContainer.classList.remove('hidden');
+}
+
+function hideAddCourseForm() {
+  const formContainer = document.getElementById('add-course-form');
+  formContainer.classList.remove('show');
+  formContainer.classList.add('hidden');
+  document.getElementById('courseForm').reset();
+  document.getElementById('course-message').innerHTML = '';
+}
+
+document.getElementById('courseForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const courseName = document.getElementById('course-name').value.trim();
+  const courseCode = document.getElementById('course-code').value.trim();
+  const credits = document.getElementById('course-credits').value;
+  const semester = document.getElementById('course-semester').value;
+  const grade = document.getElementById('course-grade').value.trim();
+
+  if (!courseName || !courseCode) {
+    showCourseMessage('Course name and code are required', 'error');
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/user/${currentUser.id}/courses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseName, courseCode, credits: credits ? parseInt(credits) : null, semester: semester ? parseInt(semester) : null, grade }),
+    });
+
+    if (response.ok) {
+      showCourseMessage('Course added successfully!', 'success');
+      document.getElementById('courseForm').reset();
+      setTimeout(() => { hideAddCourseForm(); loadCourses(); }, 1000);
+    } else {
+      const data = await response.json();
+      showCourseMessage(data.error || 'Failed to add course', 'error');
+    }
+  } catch (error) {
+    showCourseMessage('Server error. Please try again.', 'error');
+    console.error('Error adding course:', error);
+  }
+});
+
+function deleteCourse(courseId) {
+  if (confirm('Are you sure you want to delete this course?')) {
+    fetch(`${API_URL}/courses/${courseId}`, { method: 'DELETE' })
+      .then((response) => {
+        if (response.ok) { loadCourses(); } else { alert('Failed to delete course'); }
+      })
+      .catch((error) => { console.error('Error deleting course:', error); alert('Error deleting course'); });
+  }
+}
+
+function loadAttendance() {
+  fetch(`${API_URL}/user/${currentUser.id}/attendance`)
+    .then((response) => response.json())
+    .then((attendance) => {
+      const attendanceList = document.getElementById('attendance-list');
+
+      if (attendance.length === 0) { attendanceList.innerHTML = '<p class="no-data">No attendance records found.</p>'; return; }
+
+      const tableHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${attendance.map((record) => `
+              <tr>
+                <td>${new Date(record.date).toLocaleDateString()}</td>
+                <td>
+                  <span class="status-badge status-${record.status.toLowerCase()}">${record.status}</span>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      attendanceList.innerHTML = tableHTML;
+    })
+    .catch((error) => console.error('Error loading attendance:', error));
+}
+
+function switchTab(event, tabName) {
+  event.preventDefault();
+  document.querySelectorAll('.tab-content').forEach((tab) => { tab.classList.remove('active'); });
+  document.querySelectorAll('.nav-item').forEach((item) => { item.classList.remove('active'); });
+  const tabElement = document.getElementById(`${tabName}-tab`);
+  if (tabElement) tabElement.classList.add('active');
+  const navItem = event.target.closest('.nav-item');
+  if (navItem) navItem.classList.add('active');
+}
+
+function showCourseMessage(message, type) {
+  const messageElement = document.getElementById('course-message');
+  messageElement.textContent = message;
+  messageElement.className = `message ${type}`;
+}
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  if (confirm('Are you sure you want to logout?')) {
+    localStorage.removeItem('user');
+    window.location.href = 'index.html';
+  }
+});
+  </script>
+</body>
+</html>
